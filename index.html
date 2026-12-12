@@ -35,7 +35,7 @@ button:focus-visible{outline:4px solid var(--purple);outline-offset:3px}
 <h1>Hold the Floor!</h1>
 <span class="fun" style="color:var(--purple)">a tiny dialogue game</span>
 <span class="sp"></span>
-<span class="chip">Turn <span id="turnNo">1</span>/<span id="turnMax">8</span></span>
+<span class="chip">Turn <span id="turnNo">1</span>/<span id="turnMax">15</span></span>
 <span class="chip">Score <span id="score">0</span></span>
 <span class="chip hearts" id="hearts" aria-label="lives">♥♥♥</span>
 </header>
@@ -158,7 +158,14 @@ const TURNS=[
  {p:"I baked some biscuits for the class.",k:"biscuits",y:"Yum, I love ___!",al:"biscuits",ok:"cookies",l1:"kurabiye",sa:"baskets",sa2:"brisket",sem:"oven"},
  {p:"Are you going anywhere for the holiday?",k:"holiday",y:"Yes! A ___ in Antalya.",al:"holiday",ok:"vacation",l1:"tatil",sa:"holly",sa2:"hollow",sem:"suitcase"},
  {p:"Oh no, I spilled tea on my new trousers!",k:"trousers",y:"Are the ___ ruined?",al:"trousers",ok:"pants",l1:"pantolon",sa:"towers",sa2:"trowels",sem:"shirt"},
- {p:"We finally moved into a new flat.",k:"flat",y:"Great! Is the ___ big?",al:"flat",ok:"apartment",l1:"daire",sa:"flag",sa2:"flute",sem:"roof"}];
+ {p:"We finally moved into a new flat.",k:"flat",y:"Great! Is the ___ big?",al:"flat",ok:"apartment",l1:"daire",sa:"flag",sa2:"flute",sem:"roof"},
+ {p:"The lift in our building is broken again.",k:"lift",y:"Use the stairs until the ___ is fixed.",al:"lift",ok:"elevator",l1:"asansör",sa:"list",sa2:"gift",sem:"button"},
+ {p:"Autumn is my favourite season.",k:"autumn",y:"Me too, ___ is so colourful!",al:"autumn",ok:"fall",l1:"sonbahar",sa:"atom",sa2:"column",sem:"winter"},
+ {p:"Have you seen my mobile anywhere?",k:"mobile",y:"Your ___ is on the table.",al:"mobile",ok:"phone",l1:"telefon",sa:"noble",sa2:"bubble",sem:"charger"},
+ {p:"The queue at the bank was so long!",k:"queue",y:"I hate waiting in a ___.",al:"queue",ok:"line",l1:"kuyruk",sa:"cue",sa2:"queen",sem:"ticket"},
+ {p:"We need some petrol before the trip.",k:"petrol",y:"OK, let’s get ___ on the way.",al:"petrol",ok:"gas",l1:"benzin",sa:"patrol",sa2:"petal",sem:"tyre"},
+ {p:"My little brother eats too many sweets.",k:"sweets",y:"Kids love ___!",al:"sweets",ok:"candy",l1:"şeker",sa:"sweats",sa2:"seats",sem:"teeth"},
+ {p:"We planted tomatoes in the garden.",k:"garden",y:"Wow, is your ___ big?",al:"garden",ok:"yard",l1:"bahçe",sa:"pardon",sa2:"carton",sem:"shovel"}];
 const PART={native:{name:"Native speaker",wd:170,gap:1.5},strong:{name:"Stronger learner",wd:330,gap:3.2},weak:{name:"Weaker learner",wd:420,gap:3.8}};
 const $=id=>document.getElementById(id);
 const lex=$('lex'),pSay=$('pSay'),ySay=$('ySay'),fill=$('meterFill'),mtxt=$('meterTxt');
