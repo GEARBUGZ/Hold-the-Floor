@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hold the Floor!</title>
+<meta name="claude:search" content="A small classroom minigame about how second-language speakers keep a conversation going. A partner talks, word bubbles float up from your mental dictionary, and you must click or tap the right word before the awkward silence fills up, using fillers, gestures and copying your partner's words to survive. Playful blue, pink and purple cartoon style with two blob characters. Like an arcade reaction game about turn-taking.">
+<style>
+/* VOICE: playful arcade, made for a projector in a psycholinguistics class
+   IDEA: a conversation stage, two blob speakers, a cloud of floating words between them (the mental lexicon)
+   PICTURE: the stage itself, with drifting word bubbles and a filling "awkward silence" meter
+   COLOUR and TYPE: periwinkle ground, pink (you), blue (partner), purple (lexicon); Segoe UI + Comic Sans MS accents
+   LAYOUT: header strip, three-part stage, controls under it; stacks on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#EEF0FB,#17152B);--card:light-dark(#FFFFFF,#242040);--ink:light-dark(#2D2A4A,#ECEAFB);--muted:light-dark(#6B6785,#A9A5C8);
+--pink:#E46AA2;--pinkL:light-dark(#F9D4E7,#4A2440);--blue:#4A7BD8;--blueL:light-dark(#D4E3FA,#1E2F55);--purple:#8E7BE0;--purpleL:light-dark(#E2DBFB,#2E2758);--line:light-dark(#2D2A4A,#C9C4F0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Segoe UI",Tahoma,Verdana,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+.fun{font-family:"Comic Sans MS","Segoe Print","Trebuchet MS",sans-serif;font-weight:700}
+button{font:inherit;cursor:pointer;border:3px solid var(--line);border-radius:999px;padding:10px 22px;min-height:48px;background:var(--card);color:var(--ink);font-weight:700}
+button:focus-visible{outline:4px solid var(--purple);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px max(3vw,14px);}
+.top h1{margin:0;font-size:clamp(26px,3vw,38px);line-height:1.05;letter-spacing:-.5px}
+.top .sp{flex:1}
+.chip{background:var(--card);border:3px solid var(--line);border-radius:999px;padding:6px 16px;font-weight:700;white-space:nowrap}
+.hearts{color:var(--pink);letter-spacing:3px;font-size:22px}
+</style>
+<header class="top">
+<h1>Hold the Floor!</h1>
+<span class="fun" style="color:var(--purple)">a tiny dialogue game</span>
+<span class="sp"></span>
+<span class="chip">Turn <span id="turnNo">1</span>/<span id="turnMax">8</span></span>
+<span class="chip">Score <span id="score">0</span></span>
+<span class="chip hearts" id="hearts" aria-label="lives">♥♥♥</span>
+</header>
+
+<style>
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:18px;padding:0 max(3vw,14px);align-items:stretch}
+.side{display:flex;flex-direction:column;align-items:center;gap:clamp(14px,3vh,32px);justify-content:center;padding-top:8px}
+.say{width:100%;min-height:clamp(130px,22vh,220px);background:var(--card);border:3px solid var(--line);border-radius:28px;padding:16px 18px;font-size:clamp(18px,1.7vw,24px);line-height:1.35;position:relative}
+.say.p{border-radius:28px 28px 28px 6px}.say.y{border-radius:28px 28px 6px 28px}
+.say .w{opacity:0;transition:opacity .15s}.say .w.on{opacity:1}
+.say .key{color:var(--blue);font-weight:800}
+.blob{width:clamp(110px,min(13vw,24vh),220px);aspect-ratio:1;border:4px solid var(--line);border-radius:46% 54% 50% 50%/55% 50% 50% 45%;position:relative;box-shadow:0 10px 0 rgba(45,42,74,.12);transition:transform .2s}
+.blob.p{background:var(--blue)}.blob.y{background:var(--pink)}
+.eye{position:absolute;top:34%;width:14%;aspect-ratio:1;background:#fff;border:3px solid var(--line);border-radius:50%}
+.eye::after{content:"";position:absolute;inset:28%;background:#2D2A4A;border-radius:50%}
+.eye.l{left:26%}.eye.r{right:26%}
+.mouth{position:absolute;left:38%;right:38%;top:62%;height:9%;background:#2D2A4A;border-radius:0 0 40px 40px}
+.talk .mouth{animation:yap .22s infinite alternate}
+@keyframes yap{to{height:3%;top:65%}}
+.wave{animation:wave .35s 4 alternate}
+@keyframes wave{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.badge{font-size:15px;font-weight:700;background:var(--blueL);border:2px solid var(--line);border-radius:999px;padding:4px 12px}
+.badge.y{background:var(--pinkL)}
+.lex{position:relative;min-height:360px;background:var(--purpleL);border:3px dashed var(--purple);border-radius:40px;overflow:hidden}
+.lex .lbl{position:absolute;left:18px;top:12px;color:var(--purple);font-size:18px}
+.wb{position:absolute;left:0;top:0;padding:12px 20px;border-radius:999px;border:3px solid var(--line);background:var(--card);font-size:clamp(18px,1.6vw,23px);font-weight:700;white-space:nowrap;min-height:48px;animation:pop .35s ease-out both}
+@keyframes pop{from{opacity:0;scale:.6}}
+.wb.glow{background:#FFF;box-shadow:0 0 0 6px var(--pink),0 0 28px 10px rgba(228,106,162,.6)}
+.wb.bad{animation:shake .35s}
+@keyframes shake{25%{translate:-8px 0}75%{translate:8px 0}}
+.float{position:absolute;pointer-events:none;font-size:22px;color:var(--purple);animation:up 1.3s ease-out forwards;white-space:nowrap}
+@keyframes up{to{opacity:0;translate:0 -70px}}
+</style>
+<main class="stage" id="stage">
+<div class="side">
+<div class="say p" id="pSay" aria-live="polite"><span class="fun" style="color:var(--muted)">Your partner will talk here…</span></div>
+<div class="blob p" id="pBlob"><span class="eye l"></span><span class="eye r"></span><span class="mouth"></span></div>
+<span class="badge" id="pBadge">Partner</span>
+</div>
+<div class="lex" id="lex"><span class="lbl fun">your mental dictionary</span></div>
+<div class="side">
+<div class="say y" id="ySay" aria-live="polite"><span class="fun" style="color:var(--muted)">Your reply goes here.</span></div>
+<div class="blob y" id="yBlob"><span class="eye l"></span><span class="eye r"></span><span class="mouth"></span></div>
+<span class="badge y">You (L2 speaker)</span>
+</div>
+</main>
+
+<style>
+.ctrl{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:18px max(3vw,14px) 26px}
+.meter{flex:1 1 320px;height:46px;border:3px solid var(--line);border-radius:999px;background:var(--card);overflow:hidden;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--blue),var(--purple),var(--pink))}
+.meter b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink);mix-blend-mode:normal}
+.btnU{background:var(--pinkL)}.btnG{background:var(--blueL)}
+.btnU small,.btnG small{font-weight:400;opacity:.75}
+@media(max-width:760px){.stage{grid-template-columns:1fr 1fr;gap:10px}.lex{grid-column:1/-1;order:3;min-height:max(200px,calc(100svh - 430px));border-radius:28px}
+.side{gap:8px;padding-top:0;justify-content:flex-start}.say{min-height:96px;font-size:16px;padding:10px 12px;border-radius:20px}.say.p{border-radius:20px 20px 20px 6px}.say.y{border-radius:20px 20px 6px 20px}
+.blob{width:58px;border-width:3px;box-shadow:0 5px 0 rgba(45,42,74,.12)}.badge{font-size:13px;padding:2px 10px}
+.wb{font-size:17px;padding:8px 14px;min-height:44px}.lex .lbl{font-size:15px;top:8px}
+.top{padding:10px 12px;gap:8px}.top h1{font-size:22px}.top .fun{display:none}.chip{padding:3px 10px;font-size:15px}.hearts{font-size:17px}
+.ctrl{position:sticky;bottom:0;background:var(--bg);padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:8px}
+.meter{order:-1;flex:1 1 100%;height:36px}.meter b{font-size:14px}
+.btnU,.btnG{flex:1 1 0;padding:8px 10px;font-size:16px}.btnU small,.btnG small{display:none}}
+</style>
+<section class="ctrl">
+<button class="btnU" id="btnU">ııı… <small>(U) hold the floor</small></button>
+<button class="btnG" id="btnG">✋ Gesture <small>(G) find the word</small></button>
+<div class="meter" aria-label="awkward silence meter"><i id="meterFill"></i><b class="fun" id="meterTxt">awkward silence meter</b></div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(23,21,43,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov[hidden]{display:none}
+.box{background:var(--card);border:4px solid var(--line);border-radius:36px;max-width:820px;width:100%;padding:clamp(22px,3vw,40px);max-height:92vh;overflow:auto}
+.box h2{margin:0 0 6px;font-size:clamp(30px,4vw,48px);line-height:1.05}
+.box ul{padding-left:22px;margin:10px 0 18px}.box li{margin:6px 0}
+.pick{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+.pick button.sel{background:var(--purple);color:#fff}
+.go{background:var(--pink);color:#fff;font-size:22px;padding:12px 36px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+.stat{background:var(--purpleL);border-radius:22px;padding:12px 16px}
+.stat b{display:block;font-size:34px;line-height:1.1}
+.sci p{margin:8px 0;padding:10px 14px;border-radius:18px;background:var(--blueL)}
+.sci p:nth-child(even){background:var(--pinkL)}
+</style>
+<div class="ov" id="startOv">
+<div class="box">
+<h2>Hold the Floor!</h2>
+<p class="fun" style="color:var(--purple);margin:0 0 8px">Real conversation leaves only about 0.2 seconds between turns. Can you keep up in your L2?</p>
+<ul>
+<li>Your partner talks. As soon as you hear the <b style="color:var(--blue)">key word</b>, words float up in your mental dictionary. Start planning!</li>
+<li>When your partner stops, click or tap the right word before the <b>awkward silence meter</b> fills. Don’t click while they’re still talking.</li>
+<li><b>Copy your partner’s word</b> for a Copycat bonus. Watch out for Turkish words, sound-alikes and related words.</li>
+<li>Stuck? Press <b>ııı… (U)</b> to hold the floor, or <b>✋ Gesture (G)</b> to help the word come.</li>
+</ul>
+<b>Who are you talking to?</b>
+<div class="pick" id="pick">
+<button data-p="native" class="sel">Native speaker <small>(talks fast)</small></button>
+<button data-p="strong">Stronger learner</button>
+<button data-p="weak">Weaker learner <small>(talks slowly)</small></button>
+</div>
+<button class="go" id="goBtn">Start talking!</button>
+</div>
+</div>
+<div class="ov" id="endOv" hidden>
+<div class="box">
+<h2 id="endTitle">Conversation over!</h2>
+<div class="stats" id="stats"></div>
+<div class="sci" id="sci"></div>
+<button class="go" id="againBtn">Play again</button>
+</div>
+</div>
+
+<script>
+{
+const TURNS=[
+ {p:"Could you pass me the laptop, please?",k:"laptop",y:"Sure, here’s the ___!",al:"laptop",ok:"computer",l1:"bilgisayar",sa:"lap",sa2:"lapdog",sem:"keyboard"},
+ {p:"I rode my new bicycle to class today!",k:"bicycle",y:"Cool! Was the ___ expensive?",al:"bicycle",ok:"bike",l1:"bisiklet",sa:"bicep",sa2:"icicle",sem:"helmet"},
+ {p:"I fell asleep on the sofa last night.",k:"sofa",y:"Ha! Is your ___ comfy?",al:"sofa",ok:"couch",l1:"kanepe",sa:"soda",sa2:"soap",sem:"pillow"},
+ {p:"Where should I throw this rubbish?",k:"rubbish",y:"Put the ___ in that bin.",al:"rubbish",ok:"trash",l1:"çöp",sa:"rabbit",sa2:"radish",sem:"broom"},
+ {p:"I baked some biscuits for the class.",k:"biscuits",y:"Yum, I love ___!",al:"biscuits",ok:"cookies",l1:"kurabiye",sa:"baskets",sa2:"brisket",sem:"oven"},
+ {p:"Are you going anywhere for the holiday?",k:"holiday",y:"Yes! A ___ in Antalya.",al:"holiday",ok:"vacation",l1:"tatil",sa:"holly",sa2:"hollow",sem:"suitcase"},
+ {p:"Oh no, I spilled tea on my new trousers!",k:"trousers",y:"Are the ___ ruined?",al:"trousers",ok:"pants",l1:"pantolon",sa:"towers",sa2:"trowels",sem:"shirt"},
+ {p:"We finally moved into a new flat.",k:"flat",y:"Great! Is the ___ big?",al:"flat",ok:"apartment",l1:"daire",sa:"flag",sa2:"flute",sem:"roof"}];
+const PART={native:{name:"Native speaker",wd:170,gap:1.5},strong:{name:"Stronger learner",wd:330,gap:3.2},weak:{name:"Weaker learner",wd:420,gap:3.8}};
+const $=id=>document.getElementById(id);
+const lex=$('lex'),pSay=$('pSay'),ySay=$('ySay'),fill=$('meterFill'),mtxt=$('meterTxt');
+let partner='native',S,bubbles=[],timers=[],raf=0;
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;partner=b.dataset.p;for(const x of $('pick').children)x.classList.toggle('sel',x===b)});
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const clearTimers=()=>{timers.forEach(clearTimeout);timers=[]};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function start(){
+ S={i:0,score:0,hearts:3,phase:'idle',copy:0,fill:0,gest:0,l1:0,sa:0,intr:0,times:[],smooth:0,answered:0};
+ $('startOv').hidden=true;$('endOv').hidden=true;$('turnMax').textContent=TURNS.length;
+ $('pBadge').textContent=PART[partner].name;hud();nextTurn();
+}
+function hud(){$('score').textContent=S.score;$('hearts').textContent='♥'.repeat(S.hearts)+'♡'.repeat(3-S.hearts);$('turnNo').textContent=Math.min(S.i+1,TURNS.length)}
+function nextTurn(){
+ clearTimers();bubbles.forEach(b=>b.el.remove());bubbles=[];
+ if(S.i>=TURNS.length||S.hearts<=0)return end();
+ hud();const t=TURNS[S.i],P=PART[partner];
+ S.phase='speaking';S.usedU=0;S.usedG=false;S.warned=false;S.left=P.gap;
+ setMeter(0,'listen… and start planning');
+ ySay.innerHTML='<span class="fun" style="color:var(--muted)">(planning…)</span>';
+ const words=t.p.split(' ');
+ pSay.innerHTML=words.map(w=>`<span class="w${w.toLowerCase().replace(/[^a-z]/g,'')===t.k?' key':''}">${w}</span> `).join('');
+ const spans=[...pSay.querySelectorAll('.w')];$('pBlob').classList.add('talk');
+ spans.forEach((s,n)=>later(()=>{s.classList.add('on');if(s.classList.contains('key'))spawn(t)},n*P.wd));
+ later(()=>{$('pBlob').classList.remove('talk');S.phase='gap';S.gapStart=performance.now();setMeter(0,'your turn!')},words.length*P.wd+150);
+}
+function spawn(t){
+ // the L1 word pops up first (both languages are active), the partner's own word is primed and comes fast
+ const plan=shuffle([[t.l1,'l1',0],[t.al,'al',350],[t.sa,'sa',550],[t.sem,'sem',750],[t.ok,'ok',950],[t.sa2,'sa',1150]]);
+ plan.forEach(([w,type,d])=>later(()=>addBubble(w,type),d));
+}
+function addBubble(w,type){
+ const el=document.createElement('button');el.className='wb';el.textContent=w;lex.appendChild(el);
+ const R=lex.getBoundingClientRect(),bw=el.offsetWidth,bh=el.offsetHeight;
+ let x=0,y=0;for(let n=0;n<12;n++){x=10+Math.random()*Math.max(10,R.width-bw-20);y=44+Math.random()*Math.max(10,R.height-bh-54);if(bubbles.every(o=>Math.abs(o.x-x)>bw*.8||Math.abs(o.y-y)>bh*1.2))break}
+ const b={el,type,w,x,y,vx:(Math.random()-.5)*1.1,vy:(Math.random()-.5)*.9};
+ if(S.glowing&&(type==='al'||type==='ok'))el.classList.add('glow');
+ el.addEventListener('click',()=>choose(b));bubbles.push(b);
+}
+function loop(){
+ const R=lex.getBoundingClientRect();
+ for(const b of bubbles){const bw=b.el.offsetWidth,bh=b.el.offsetHeight;b.x+=b.vx;b.y+=b.vy;
+  if(b.x<6||b.x>R.width-bw-6)b.vx*=-1;if(b.y<44||b.y>R.height-bh-6)b.vy*=-1;
+  b.x=Math.max(6,Math.min(R.width-bw-6,b.x));b.y=Math.max(44,Math.min(R.height-bh-6,b.y));
+  b.el.style.transform=`translate(${b.x}px,${b.y}px)`}
+ if(S&&S.phase==='gap'){const P=PART[partner],el=(performance.now()-S.gapStart)/1000;const f=Math.min(1,el/S.left);
+  setMeter(f,f<.5?'your turn!':f<.8?'uh oh… silence…':'SO awkward!!');if(f>=1)timeout()}
+ raf=requestAnimationFrame(loop);
+}
+function setMeter(f,txt){fill.style.width=(f*100)+'%';mtxt.textContent=txt}
+function pop(msg,el,color){const r=el.getBoundingClientRect(),L=lex.getBoundingClientRect();const d=document.createElement('span');d.className='float fun';d.textContent=msg;
+ d.style.left=(r.left-L.left)+'px';d.style.top=(r.top-L.top-10)+'px';if(color)d.style.color=color;lex.appendChild(d);setTimeout(()=>d.remove(),1300)}
+function choose(b){
+ if(S.phase==='speaking'){b.el.classList.remove('bad');void b.el.offsetWidth;b.el.classList.add('bad');
+  if(!S.warned){S.warned=true;S.intr++;S.score=Math.max(0,S.score-25);hud();pop('Wait for your turn! −25',b.el,'#C13F7F')}return}
+ if(S.phase!=='gap')return;
+ if(b.type==='l1'||b.type==='sa'||b.type==='sem'){b.el.classList.remove('bad');void b.el.offsetWidth;b.el.classList.add('bad');
+  S.score=Math.max(0,S.score-50);hud();if(b.type==='l1'){S.l1++;pop('Wrong language! −50',b.el,'#C13F7F')}else if(b.type==='sa'){S.sa++;pop('Sounds close, wrong word −50',b.el,'#C13F7F')}else{S.sa++;pop('Related, but not the word −50',b.el,'#C13F7F')}return}
+ const rt=(performance.now()-S.gapStart)/1000;S.times.push(rt);S.answered++;S.phase='done';
+ let pts=b.type==='al'?150:100,msg=b.type==='al'?'Copycat! +150':'Correct +100';if(b.type==='al')S.copy++;
+ if(rt<=.7){pts+=50;S.smooth++;msg+='  Smooth turn! +50'}
+ S.score+=pts;hud();pop(msg,b.el);
+ const t=TURNS[S.i];ySay.innerHTML=t.y.replace('___',`<b style="color:${b.type==='al'?'var(--pink)':'var(--blue)'}">${b.w}</b>`);
+ $('yBlob').classList.add('talk');later(()=>$('yBlob').classList.remove('talk'),900);
+ setMeter(0,'nice!');S.i++;later(nextTurn,1700);
+}
+function timeout(){
+ S.phase='done';S.hearts--;hud();ySay.innerHTML='<span class="fun">……</span>';pSay.innerHTML='<span class="fun">Hello…? Are you there?</span>';
+ setMeter(1,'awkward silence… you lost a heart');S.i++;later(nextTurn,1900);
+}
+function filler(){
+ if(!S||S.phase==='idle'||S.phase==='done')return;
+ if(S.phase==='speaking'){return}
+ if(S.usedU>=2){mtxt.textContent='Too many ııı… your partner is waiting!';return}
+ S.usedU++;S.fill++;S.left+=1.3;ySay.innerHTML='<span class="fun" style="font-size:1.3em">ııı…</span>';
+ $('yBlob').classList.add('talk');later(()=>$('yBlob').classList.remove('talk'),600);
+}
+function gesture(){
+ if(!S||S.phase==='idle'||S.phase==='done'||S.usedG)return;
+ S.usedG=true;S.gest++;S.glowing=true;const y=$('yBlob');y.classList.remove('wave');void y.offsetWidth;y.classList.add('wave');
+ bubbles.forEach(b=>{if(b.type==='al'||b.type==='ok')b.el.classList.add('glow')});
+ later(()=>{S.glowing=false;bubbles.forEach(b=>b.el.classList.remove('glow'))},1600);
+}
+function end(){
+ clearTimers();S.phase='idle';bubbles.forEach(b=>b.el.remove());bubbles=[];setMeter(0,'awkward silence meter');
+ const avg=S.times.length?(S.times.reduce((a,b)=>a+b,0)/S.times.length):0;
+ $('endTitle').textContent=S.hearts>0?`You held the floor! ${S.score} points`:`Too much silence… ${S.score} points`;
+ const st=[[S.answered+'/'+TURNS.length,'turns answered'],[avg.toFixed(2)+' s','average gap after your partner'],[S.copy,'Copycat words'],[S.fill,'ııı… fillers'],[S.gest,'gestures'],[S.l1,'Turkish word slips'],[S.sa,'wrong-word slips']];
+ $('stats').innerHTML=st.map(([b,l])=>`<div class="stat"><b>${b}</b>${l}</div>`).join('');
+ $('sci').innerHTML=[
+  `<b>Gap:</b> your replies came about ${avg.toFixed(2)} s after your partner stopped. Real speakers need only ~0.2 s, because they start planning in the middle of the other turn (Bögels et al., 2015). Did you start planning at the key word?`,
+  `<b>Copycat:</b> you reused your partner’s word ${S.copy} of ${S.answered} time${S.answered===1?'':'s'}. Learners copied a “native” partner most (Shen & Wang, 2025).${partner==='native'?' You played with a native speaker too!':''}`,
+  `<b>ııı…:</b> you used ${S.fill} filler${S.fill===1?'':'s'} to keep your turn. Fillers can signal a delay and hold the floor (Clark & Fox Tree, 2002), and bilingual children used more of them (Arslan et al., 2023).`,
+  `<b>Gesture:</b> you gestured ${S.gest} time${S.gest===1?'':'s'}. Children who gestured more had fewer disfluencies in Turkish (Arslan et al., 2023).`,
+  `<b>Turkish slips:</b> ${S.l1}. In a bilingual mind both languages are active, so the L1 word can pop up first and compete.`
+ ].map(x=>`<p>${x}</p>`).join('');
+ $('endOv').hidden=false;
+}
+$('goBtn').addEventListener('click',start);
+$('againBtn').addEventListener('click',()=>{$('endOv').hidden=true;$('startOv').hidden=false});
+$('btnU').addEventListener('click',filler);$('btnG').addEventListener('click',gesture);
+document.addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==='u')filler();if(k==='g')gesture()});
+raf=requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
