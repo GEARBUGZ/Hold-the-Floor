@@ -90,14 +90,19 @@ button:focus-visible{outline:4px solid var(--purple);outline-offset:3px}
 .meter b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink);mix-blend-mode:normal}
 .btnU{background:var(--pinkL)}.btnG{background:var(--blueL)}
 .btnU small,.btnG small{font-weight:400;opacity:.75}
-@media(max-width:760px){.stage{grid-template-columns:1fr 1fr;gap:10px}.lex{grid-column:1/-1;order:3;min-height:max(200px,calc(100svh - 430px));border-radius:28px}
-.side{gap:8px;padding-top:0;justify-content:flex-start}.say{min-height:96px;font-size:16px;padding:10px 12px;border-radius:20px}.say.p{border-radius:20px 20px 20px 6px}.say.y{border-radius:20px 20px 6px 20px}
-.blob{width:58px;border-width:3px;box-shadow:0 5px 0 rgba(45,42,74,.12)}.badge{font-size:13px;padding:2px 10px}
-.wb{font-size:17px;padding:8px 14px;min-height:44px}.lex .lbl{font-size:15px;top:8px}
-.top{padding:10px 12px;gap:8px}.top h1{font-size:22px}.top .fun{display:none}.chip{padding:3px 10px;font-size:15px}.hearts{font-size:17px}
-.ctrl{position:sticky;bottom:0;background:var(--bg);padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:8px}
-.meter{order:-1;flex:1 1 100%;height:36px}.meter b{font-size:14px}
-.btnU,.btnG{flex:1 1 0;padding:8px 10px;font-size:16px}.btnU small,.btnG small{display:none}}
+@media(max-width:760px){
+body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.top{padding:8px 10px;gap:5px;flex-wrap:nowrap}.top h1{font-size:16px;white-space:nowrap;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis}.top .fun{display:none}.top .sp{display:none}.chip{padding:2px 7px;font-size:12px;border-width:2px;flex:none}.hearts{font-size:13px;letter-spacing:1px}
+.stage{flex:1;min-height:0;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);gap:8px;padding:0 10px}
+.side{gap:4px;padding-top:0;justify-content:flex-start}
+.blob{width:48px;order:-2;border-width:2.5px;box-shadow:0 3px 0 rgba(45,42,74,.12)}.eye{border-width:2px}.badge{font-size:12px;padding:1px 8px;order:-1}
+.say{min-height:74px;font-size:15px;line-height:1.3;padding:8px 10px;border-width:2px;border-radius:16px}.say.p{border-radius:16px 16px 16px 4px}.say.y{border-radius:16px 16px 4px 16px}
+.lex{grid-column:1/-1;order:3;min-height:0;height:100%;border-radius:22px}
+.lex .lbl{font-size:13px;top:6px;left:12px}
+.wb{font-size:16px;padding:7px 12px;min-height:40px;border-width:2px}
+.ctrl{padding:8px 10px calc(10px + env(safe-area-inset-bottom));gap:8px}
+.meter{order:-1;flex:1 1 100%;height:30px;border-width:2px}.meter b{font-size:13px}
+.btnU,.btnG{flex:1 1 0;padding:6px 10px;min-height:44px;font-size:16px}.btnU small,.btnG small{display:none}}
 </style>
 <section class="ctrl">
 <button class="btnU" id="btnU">ııı… <small>(U) hold the floor</small></button>
@@ -197,13 +202,14 @@ function spawn(t){
 function addBubble(w,type){
  const el=document.createElement('button');el.className='wb';el.textContent=w;lex.appendChild(el);
  const R=lex.getBoundingClientRect(),bw=el.offsetWidth,bh=el.offsetHeight;
- let x=0,y=0;for(let n=0;n<12;n++){x=10+Math.random()*Math.max(10,R.width-bw-20);y=44+Math.random()*Math.max(10,R.height-bh-54);if(bubbles.every(o=>Math.abs(o.x-x)>bw*.8||Math.abs(o.y-y)>bh*1.2))break}
+ let x=0,y=0,best=-1,bx=0,by=0;for(let n=0;n<40;n++){x=8+Math.random()*Math.max(4,R.width-bw-16);y=36+Math.random()*Math.max(4,R.height-bh-44);let d=1e9;for(const o of bubbles){const ow=o.el.offsetWidth,oh=o.el.offsetHeight;const dx=Math.max(0,Math.abs((x+bw/2)-(o.x+ow/2))-(bw+ow)/2),dy=Math.max(0,Math.abs((y+bh/2)-(o.y+oh/2))-(bh+oh)/2);d=Math.min(d,dx+dy)}if(d>best){best=d;bx=x;by=y}if(d>12)break}x=bx;y=by;
  const b={el,type,w,x,y,vx:(Math.random()-.5)*1.1,vy:(Math.random()-.5)*.9};
  if(S.glowing&&(type==='al'||type==='ok'))el.classList.add('glow');
  el.addEventListener('click',()=>choose(b));bubbles.push(b);
 }
 function loop(){
  const R=lex.getBoundingClientRect();
+ for(let i=0;i<bubbles.length;i++)for(let j=i+1;j<bubbles.length;j++){const a=bubbles[i],c=bubbles[j],aw=a.el.offsetWidth,ah=a.el.offsetHeight,cw=c.el.offsetWidth,ch=c.el.offsetHeight;const ox=(aw+cw)/2-Math.abs((a.x+aw/2)-(c.x+cw/2)),oy=(ah+ch)/2-Math.abs((a.y+ah/2)-(c.y+ch/2));if(ox>0&&oy>0){if(ox<oy){const s2=(a.x<c.x?-1:1)*Math.min(ox,3)/2;a.x+=s2;c.x-=s2}else{const s2=(a.y<c.y?-1:1)*Math.min(oy,3)/2;a.y+=s2;c.y-=s2}}}
  for(const b of bubbles){const bw=b.el.offsetWidth,bh=b.el.offsetHeight;b.x+=b.vx;b.y+=b.vy;
   if(b.x<6||b.x>R.width-bw-6)b.vx*=-1;if(b.y<44||b.y>R.height-bh-6)b.vy*=-1;
   b.x=Math.max(6,Math.min(R.width-bw-6,b.x));b.y=Math.max(44,Math.min(R.height-bh-6,b.y));
